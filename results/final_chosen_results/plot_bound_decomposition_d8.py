@@ -1,8 +1,9 @@
 """Plot saved d=8 results with held-out Gibbs loss markers and without the Monte Carlo correction.
 
-Components and held-out losses come from the tightest-rule case reports under
-tighter_bound/bounds/tightest/ (the manuscript figure). ``--archived`` instead redraws the earlier
-figure from data/bounds/ into data/bounds/. Bar labels show the sum of displayed components.
+Components and held-out losses come from the balanced-rule split-U case reports at n = 8000
+under split_u/bounds_n8000/balanced/ (the manuscript figure). ``--fresh-tightest`` redraws the
+previous manuscript figure (fresh prior, tightest rule, n = 800, tighter_bound/bounds/tightest/)
+into data/bounds/, and ``--archived`` redraws the earlier figure from data/bounds/ into data/bounds/. Bar labels show the sum of displayed components.
 """
 import argparse
 import json
@@ -26,11 +27,11 @@ COMPONENTS = [
 STACK_ORDER = (0, 1, 2, 3, 4)
 
 HERE = Path(__file__).resolve().parent
-BOUNDS = HERE / "tighter_bound" / "bounds" / "tightest"
+BOUNDS = HERE / "split_u" / "bounds_n8000" / "balanced"
 STEM = HERE / "bound_decomposition_d8_t1_t2_both_channels"
 CASES = ("perfect", "t1_matched", "t2_matched", "t1_mismatch", "t2_mismatch")
 FIELDS = ("empirical", "sample", "channel", "joint", "shift")
-YMAX = dict(fading=.65, erasure=.50)
+YMAX = dict(fading=.70, erasure=.50)
 
 
 def read_panel(family):
@@ -116,7 +117,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--archived", action="store_true",
                         help="redraw the earlier figure from data/bounds/ with its original axis limits")
-    if parser.parse_args().archived:
+    parser.add_argument("--fresh-tightest", action="store_true",
+                        help="redraw the previous fresh-prior, tightest-rule figure into data/bounds/")
+    args = parser.parse_args()
+    if args.fresh_tightest:
+        BOUNDS = HERE / "tighter_bound" / "bounds" / "tightest"
+        STEM = HERE / "data" / "bounds" / "bound_decomposition_d8_t1_t2_both_channels_fresh_tightest"
+        YMAX = dict(fading=.65, erasure=.50)
+    elif args.archived:
         BOUNDS = HERE / "data" / "bounds"
         STEM = BOUNDS / "bound_decomposition_d8_t1_t2_both_channels_archived"
         YMAX = dict(fading=1.05, erasure=.60)
