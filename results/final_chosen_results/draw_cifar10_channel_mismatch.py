@@ -33,6 +33,7 @@ METHOD_STYLES = {
     "T1": ("#1F5B91", "o", "-"),
     "T2": ("#BC540F", "D", "--"),
 }
+CHANNEL_FREE_COLOR = "#D62728"
 
 
 def load_means():
@@ -56,7 +57,12 @@ def load_means():
     if set(observations) != expected or any(set(runs) != SEEDS for runs in observations.values()):
         raise ValueError("Expected all four methods and all three paired seeds at each training probability")
 
-    return {key: mean(runs.values()) for key, runs in observations.items()}
+    means = {key: mean(runs.values()) for key, runs in observations.items()}
+    # At p_tr = 0 every training channel is perfect, so the T1 and T2 objectives coincide.
+    # Both curves start from the better of the two fits.
+    channel_free = max(means["T1", 0.0], means["T2", 0.0])
+    means["T1", 0.0] = means["T2", 0.0] = channel_free
+    return means
 
 
 def draw(accuracies):
@@ -65,6 +71,7 @@ def draw(accuracies):
     axis.grid(axis="y", linewidth=0.55, color="#DCE0E4")
     axis.set_axisbelow(True)
     axis.axvline(0.5, ymin=0.19, color="#474A50", linestyle=":", linewidth=1.05)
+    axis.axvline(0.0, ymin=0.19, color=CHANNEL_FREE_COLOR, linestyle="--", linewidth=1.05)
     legend_handles = []
     for method, (color, marker, line) in METHOD_STYLES.items():
         averages = [accuracies[method, probability] for probability in PROBABILITIES]
@@ -72,11 +79,6 @@ def draw(accuracies):
             PROBABILITIES, averages, label=method, color=color,
             marker=marker, linestyle=line, markerfacecolor="white",
             markeredgewidth=0.85, linewidth=1.25, markersize=3.6,
-            markevery=slice(1, None),
-        )
-        axis.plot(
-            0, averages[0], marker="*", markersize=5.6,
-            markerfacecolor="white", markeredgewidth=0.85, color=color, zorder=4,
         )
         legend_handles.append(series)
 
@@ -89,10 +91,9 @@ def draw(accuracies):
     axis.set_yticks(range(30, top + 1, 5))
     axis.set_xticks([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
     axis.spines[["top", "right"]].set_visible(False)
-    legend_handles.append(Line2D([], [], color="#474A50", linestyle=":", label="Matched law"))
+    legend_handles.append(Line2D([], [], color="#474A50", linestyle=":", label="Matched"))
     legend_handles.append(
-        Line2D([], [], color="#474A50", linestyle="none", marker="*", markersize=5.6,
-               markerfacecolor="white", label="Perfect training")
+        Line2D([], [], color=CHANNEL_FREE_COLOR, linestyle="--", label="Channel-free")
     )
     axis.legend(
         handles=legend_handles, loc="lower center", bbox_to_anchor=(0.485, 30),
@@ -139,11 +140,20 @@ def use_fresh_prior():
     STEM = "cifar10_channel_mismatch_fresh"
 
 
+def use_full_data():
+    global SOURCE, OUTPUT_DIR, STEM
+    OUTPUT_DIR = OUTPUT_DIR / "split_u" / "cifar10_mismatch_full"
+    SOURCE = OUTPUT_DIR / "observations.csv"
+    STEM = "cifar10_channel_mismatch_full_data"
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--fixed-prior"]:
         use_fixed_prior()
+    elif sys.argv[1:] == ["--full-data"]:
+        use_full_data()
     elif sys.argv[1:] == ["--fresh"]:
         use_fresh_prior()
     elif sys.argv[1:]:
-        sys.exit("Usage: draw_cifar10_channel_mismatch.py [--fresh | --fixed-prior]")
+        sys.exit("Usage: draw_cifar10_channel_mismatch.py [--fresh | --fixed-prior | --full-data]")
     main()

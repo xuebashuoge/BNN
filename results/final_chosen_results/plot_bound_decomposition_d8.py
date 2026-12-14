@@ -19,10 +19,10 @@ from matplotlib.patches import Patch
 
 COMPONENTS = [
     ("Empirical risk", "#777777"),
-    ("Data complexity", "#009e73"),
+    ("Sample complexity", "#009e73"),
     ("Channel complexity", "#0072b2"),
-    ("Joint complexity (T2)", "#935d99"),
-    ("Channel shift", "#e69f00"),
+    ("Joint complexity", "#935d99"),
+    ("Channel shifting", "#e69f00"),
 ]
 STACK_ORDER = (0, 1, 2, 3, 4)
 
@@ -93,7 +93,7 @@ def main():
 
     axes[0].tick_params(axis="x", bottom=False, labelbottom=False)
     axes[0].axhline(1, color="#555555", linestyle=":", linewidth=1)
-    axes[1].set_xticks(positions, ["C1", "T1", "T2", "T1", "T2"])
+    axes[1].set_xticks(positions, ["Cor. 1", "Thm. 1", "Thm. 2", "Thm. 1", "Thm. 2"])
     axes[1].set_xlim(-.36, 3.28)
     for x, label in [(0, "Perfect"), (1.17, "Mismatch"), (2.63, "Matched")]:
         axes[1].text(x, -.19, label, transform=axes[1].get_xaxis_transform(),
@@ -102,7 +102,7 @@ def main():
     fig.legend(
         handles=[Patch(color=color, label=name) for name, color in (COMPONENTS[i] for i in STACK_ORDER)] + [
             Line2D([], [], marker="D", color="black", linestyle="none",
-                   markersize=4, label="Population loss"),
+                   markersize=4, label="Population risk"),
         ],
         loc="upper center", bbox_to_anchor=(.54, .985), ncol=3,
         frameon=False, fontsize=7, labelspacing=.24, columnspacing=.8, handlelength=1.2,

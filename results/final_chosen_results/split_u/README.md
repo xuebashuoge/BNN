@@ -52,6 +52,7 @@ The setup uses bank size 2000 with deployment erasure probability 0.50. ERM, L2 
 * T1 has the highest mean accuracy at 11 of 13 training erasure probabilities.
 * At p_tr = 0.10, T2 is highest (43.70 vs T1 43.32).
 * At p_tr = 0.05, L2 is highest (40.78 vs T1 39.71 and T2 39.73).
+* At p_tr = 0 every training channel is perfect, so the T1 and T2 objectives coincide. The figure plots both at the better fit, T1 with 32.85% (T2's own fit gave 30.99%).
 * At the deployment-matched p_tr = 0.50, T1 reaches 54.12% against 52.05% for L2.
 
 ## Two-moons bound decomposition at n = 8000 (`bounds_n8000/`, recommended)

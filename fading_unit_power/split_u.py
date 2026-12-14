@@ -355,6 +355,74 @@ def summarize_mismatch(root: Path):
     drawing.main()
 
 
+# --------------------------------------------------------------------------- CIFAR-10 mismatch, full data
+
+FULL_TRAIN_SIZE = 45_000           # all of the CIFAR-10 training set minus the 5000-image validation split
+FULL_VARIANT = ("split25", 30., 1.)  # the variant selected for the 10k sweep (cifar10_mismatch/selection.json)
+FULL_PUBLISH = PUBLISH / "cifar10_mismatch_full"
+
+
+def archived_sweep():
+    """Every archived sweep fit (4 methods x 13 p x 3 seeds) with its test evaluation settings."""
+    import tarfile
+    sources = []
+    with tarfile.open(dd.MISMATCH_DATA / "run_records.tar.gz", "r:gz") as records:
+        for shard in range(13):
+            for entry in dd.read_manifest(dd.MISMATCH_DATA / "manifests" / f"{shard}.jsonl"):
+                report = json.load(records.extractfile(f"runs/{entry['task_id']}/test_full/evaluation.json"))
+                evaluation = {key: report["evaluation_config"][key] for key in ("eval_seed", "eval_draws")}
+                sources.append(dict(config=entry["config"], evaluation=evaluation, p=entry["sweep_value"],
+                                    method=entry["method_label"], archived_task=entry["task_id"]))
+    return sources
+
+
+def plan_mismatch_full(root: Path, phase: str):
+    """The 10k sweep again with train_size = 45000; every hyperparameter and seed is kept.
+
+    ERM, L2 and T2 (and T1 at p_tr = 0, which has no channel complexity) are retrained from
+    their archived configurations. T1 at p_tr > 0 uses the split-U prior with FULL_VARIANT.
+    There is nothing to tune: the tune phase is empty.
+    """
+    if phase == "tune":
+        return []
+    tasks = []
+    for source in archived_sweep():
+        config = {**source["config"], "train_size": FULL_TRAIN_SIZE}
+        test = dict(name="test_full", split="test", scope="full",
+                    overrides={**source["evaluation"], "device": "cpu", "threads": 1})
+        meta = dict(p=source["p"], seed=config["seed"], method=source["method"], phase="confirm",
+                    archived_task=source["archived_task"])
+        if source["method"] == "T1" and source["p"] > 0:
+            tasks.extend(t1_pair("mismatch_full", config, FULL_VARIANT, root, [test], meta))
+            continue
+        run = dd.new_run_config(config)
+        task_id = f"mismatch_full-{source['method']}-ptr{round(source['p'] * 1000):04d}-{dd.digest(run)[:12]}"
+        tasks.append(dict(task_id=task_id, config=run, deps=[], evals=[test], meta=dict(meta, role="stage2")))
+    return dd.dedupe(tasks)
+
+
+def summarize_mismatch_full(root: Path):
+    rows = []
+    for task in dd.read_manifest(root / "manifests" / "confirm.jsonl"):
+        if task["meta"].get("role") != "stage2":
+            continue
+        report = dd.read_json(dd.run_dir(root, task["task_id"]) / "test_full" / "evaluation.json")
+        p = task["meta"]["p"]
+        rows.append(dict(task_id=task["task_id"], source_task_id=task["meta"]["archived_task"],
+                         group=f"cifar10_outage_ptr{round(p * 1000):04d}", experiment="p_train_sweep",
+                         method=task["meta"]["method"], seed=str(task["meta"]["seed"]), sweep_value=str(p),
+                         m="2000", train_size=str(task["config"]["train_size"]),
+                         test_accuracy=report["heldout_gibbs_mc"]["accuracy"],
+                         bounded_test_risk=report["heldout_gibbs_mc"]["bounded_loss"]))
+    rows.sort(key=lambda row: (float(row["sweep_value"]), row["method"], row["seed"]))
+    dd.write_csv(FULL_PUBLISH / "observations.csv", rows)
+    dd.write_json(FULL_PUBLISH / "selection.json", dict(all=dict(variant=list(FULL_VARIANT), label=label(FULL_VARIANT),
+                                                                 train_size=FULL_TRAIN_SIZE)))
+    from results.final_chosen_results import draw_cifar10_channel_mismatch as drawing
+    drawing.use_full_data()
+    drawing.main()
+
+
 # --------------------------------------------------------------------------- driver
 
 STUDIES = {
@@ -362,6 +430,8 @@ STUDIES = {
                     lambda records: dd.select_variant(records, performance_group)),
     "mismatch": (plan_mismatch, summarize_mismatch, lambda records: dd.select_variant(records, lambda r: "all")),
     "boost": (plan_boost, summarize_boost, select_boost),
+    "mismatch_full": (plan_mismatch_full, summarize_mismatch_full,
+                      lambda records: dict(all=dict(variant=list(FULL_VARIANT), label=label(FULL_VARIANT)))),
 }
 
 
