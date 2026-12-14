@@ -55,6 +55,14 @@ The setup uses bank size 2000 with deployment erasure probability 0.50. ERM, L2 
 * At p_tr = 0 every training channel is perfect, so the T1 and T2 objectives coincide. The figure plots both at the better fit, T1 with 32.85% (T2's own fit gave 30.99%).
 * At the deployment-matched p_tr = 0.50, T1 reaches 54.12% against 52.05% for L2.
 
+## CIFAR-10 erasure mismatch on the full training set (`cifar10_mismatch_full/`)
+
+The same sweep was retrained with all 45,000 CIFAR-10 training images (5,000 held out for validation) instead of the 10,000-image subset. Every hyperparameter, seed, the bank size m = 2000, the deployment probability 0.50 and the test protocol are unchanged, and T1 keeps `split25-s30-e1` with no retuning. The figure is `cifar10_mismatch_full/cifar10_channel_mismatch_full_data.pdf`, redrawn by `draw_cifar10_channel_mismatch.py --full-data`. At p_tr = 0 T1 and T2 are plotted at the better fit (T1, 38.40%; T2's own fit gave 32.55%).
+
+* Accuracy rises by about 10 points across the sweep; at the matched p_tr = 0.50, T1 reaches 65.03% against 64.14% for ERM.
+* T1 has the highest mean at 9 of 13 training probabilities, including every p_tr from 0.30 to 0.90.
+* At small p_tr the curves are within about 1 point: ERM leads at 0.025 (44.86 vs T1 44.09) and 0.10 (52.47 vs 52.31), L2 at 0.15 (56.03 vs 55.57) and T2 at 0.20 (59.10 vs 58.11).
+
 ## Two-moons bound decomposition at n = 8000 (`bounds_n8000/`, recommended)
 
 The n = 800 study below was dominated by the data (sample) term, which scales like 1/sqrt(n). This run keeps everything else (width 8, m = 2000, the (F, L) grid with G = 12, the split family, the posterior grids and the selection rules) and changes only the two-moons sample:
@@ -133,5 +141,6 @@ The C1 shift term grows with F and L, so C1 picks L = 0.075. `round1/bounds/` ke
 | Performance second round (`boost`) | same, root `boost/` (job 35881436) | f0ebe55 |
 | Bounds (F, L grid), n = 800 | `/data/gpfs/projects/punim2792/yangshuo/split-u-20261128` | 5f04af0 |
 | Bounds, n = 8000 | `/data/gpfs/projects/punim2792/yangshuo/split-u-n8000-20261128` | 3410b77 |
+| CIFAR-10 mismatch, full data (`mismatch_full`, job 36891261) | `/data/gpfs/projects/punim2792/yangshuo/split-u-full-20261214` | 4e7d049 |
 
 Each revision ran from a detached worktree `/data/gpfs/projects/punim2792/yangshuo/bnn-split-u-<sha7>`. The trained models for the performance studies stay on Spartan. The bound posteriors are small and are committed here.

@@ -1,0 +1,11 @@
+{
+  "all": {
+    "variant": [
+      "split25",
+      30.0,
+      1.0
+    ],
+    "label": "split25-s30-e1",
+    "train_size": 45000
+  }
+}
