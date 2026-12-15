@@ -45,7 +45,7 @@ Gap = max(T1, T2) − max(ERM, L2), in percentage points.
   * Many winning variants ignore the prior mean (`-base`).
 * **The fresh prior is much stronger at small m** because stage 1 sees unlimited simulated channels. It reaches 78.1% on MNIST fading at m = 20, against 64.9% for the best baseline (`t1_fresh` in `comparison.json`).
 
-## CIFAR-10 erasure mismatch (`cifar10_channel_mismatch_all_methods.*`, `cifar10_mismatch/`)
+## CIFAR-10 erasure mismatch on a 10,000-image subset (`cifar10_mismatch/`, archived)
 
 The setup uses bank size 2000 with deployment erasure probability 0.50. ERM, L2 and T2 are the archived fits, and T1 uses the split-U prior. The selected variant is `split25-s30-e1`.
 
@@ -55,7 +55,7 @@ The setup uses bank size 2000 with deployment erasure probability 0.50. ERM, L2 
 * At p_tr = 0 every training channel is perfect, so the T1 and T2 objectives coincide. The figure plots both at the better fit, T1 with 32.85% (T2's own fit gave 30.99%).
 * At the deployment-matched p_tr = 0.50, T1 reaches 54.12% against 52.05% for L2.
 
-## CIFAR-10 erasure mismatch on the full training set (`cifar10_mismatch_full/`)
+## CIFAR-10 erasure mismatch on the full training set (`cifar10_mismatch_full/`, manuscript figure)
 
 The same sweep was retrained with all 45,000 CIFAR-10 training images (5,000 held out for validation) instead of the 10,000-image subset. Every hyperparameter, seed, the bank size m = 2000, the deployment probability 0.50 and the test protocol are unchanged, and T1 keeps `split25-s30-e1` with no retuning. The figure is `cifar10_mismatch_full/cifar10_channel_mismatch_full_data.pdf`, redrawn by `draw_cifar10_channel_mismatch.py --full-data`. At p_tr = 0 T1 and T2 are plotted at the better fit (T1, 38.40%; T2's own fit gave 32.55%).
 

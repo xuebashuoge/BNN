@@ -1,10 +1,17 @@
 """Draw CIFAR-10 deployment accuracy from the m=2000 channel-mismatch sweep.
 
-T1 uses the split-U data-dependent prior Q_{W|S,U_1} (split_u/cifar10_mismatch). With
---fresh, T1 uses the earlier fresh prior (data_dependent/only_fresh) and the figure is
-written to data/cifar10_mismatch/cifar10_channel_mismatch_fresh.*. With --fixed-prior,
-T1 uses the fixed prior Q_W and the figure is written to
+By default every learner trains on the full 45,000-image CIFAR-10 training split and T1 uses
+the split-U data-dependent prior Q_{W|S,U_1} (split_u/cifar10_mismatch_full). With --subset,
+the earlier sweep on a 10,000-image subset (split_u/cifar10_mismatch) is drawn to
+split_u/cifar10_mismatch/cifar10_channel_mismatch_subset10k.*. With --full-data, the
+full-data figure is also written beside its observations. With --fresh, T1 uses the earlier
+fresh prior on the 10,000-image subset (data_dependent/only_fresh) and the figure is written to
+data/cifar10_mismatch/cifar10_channel_mismatch_fresh.*. With --fixed-prior, T1 uses the fixed
+prior Q_W on the subset and the figure is written to
 data/cifar10_mismatch/cifar10_channel_mismatch_fixed_prior.*.
+
+At p_tr = 0 every training channel is perfect and the T1 and T2 objectives coincide, so both
+are plotted at the better of their two means.
 """
 
 import csv
@@ -23,7 +30,7 @@ from matplotlib.lines import Line2D
 
 OUTPUT_DIR = Path(__file__).resolve().parent
 BANK_SIZE = 2000
-SOURCE = OUTPUT_DIR / "split_u" / "cifar10_mismatch" / "observations.csv"
+SOURCE = OUTPUT_DIR / "split_u" / "cifar10_mismatch_full" / "observations.csv"
 STEM = "cifar10_channel_mismatch_all_methods"
 PROBABILITIES = (0.0, 0.025, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
 SEEDS = {75101, 75102, 75103}
@@ -140,6 +147,13 @@ def use_fresh_prior():
     STEM = "cifar10_channel_mismatch_fresh"
 
 
+def use_subset():
+    global SOURCE, OUTPUT_DIR, STEM
+    OUTPUT_DIR = OUTPUT_DIR / "split_u" / "cifar10_mismatch"
+    SOURCE = OUTPUT_DIR / "observations.csv"
+    STEM = "cifar10_channel_mismatch_subset10k"
+
+
 def use_full_data():
     global SOURCE, OUTPUT_DIR, STEM
     OUTPUT_DIR = OUTPUT_DIR / "split_u" / "cifar10_mismatch_full"
@@ -152,8 +166,10 @@ if __name__ == "__main__":
         use_fixed_prior()
     elif sys.argv[1:] == ["--full-data"]:
         use_full_data()
+    elif sys.argv[1:] == ["--subset"]:
+        use_subset()
     elif sys.argv[1:] == ["--fresh"]:
         use_fresh_prior()
     elif sys.argv[1:]:
-        sys.exit("Usage: draw_cifar10_channel_mismatch.py [--fresh | --fixed-prior | --full-data]")
+        sys.exit("Usage: draw_cifar10_channel_mismatch.py [--subset | --full-data | --fresh | --fixed-prior]")
     main()
