@@ -83,7 +83,7 @@ def draw(accuracies):
         legend_handles.append(series)
 
     axis.set_ylabel("Deployment accuracy (%)")
-    axis.set_xlabel(r"Training outage probability $p_{\mathrm{tr}}$")
+    axis.set_xlabel(r"Training outage probability $p_{\mathrm{o},\mathrm{tr}}$")
     axis.set_xlim(-0.024, 0.923)
     # The archived figure tops out at 55%; extend in 5% steps only if a curve exceeds it.
     top = max(55, 5 * math.ceil((max(accuracies.values()) + 0.5) / 5))
