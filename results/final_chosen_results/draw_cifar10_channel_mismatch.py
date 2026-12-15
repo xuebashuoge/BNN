@@ -92,10 +92,15 @@ def draw(accuracies):
     axis.set_ylabel("Deployment accuracy (%)")
     axis.set_xlabel(r"Training outage probability $p_{\mathrm{o},\mathrm{tr}}$")
     axis.set_xlim(-0.024, 0.923)
-    # The archived figure tops out at 55%; extend in 5% steps only if a curve exceeds it.
-    top = max(55, 5 * math.ceil((max(accuracies.values()) + 0.5) / 5))
-    axis.set_ylim(29, top)
-    axis.set_yticks(range(30, top + 1, 5))
+    # The lowest tick is the multiple of 5 nearest the lowest mean, kept at least 1 point below it,
+    # and the axis leaves a 1-point margin under that tick. The top extends in 5% steps.
+    lowest = min(accuracies.values())
+    bottom = 5 * round(lowest / 5)
+    if lowest < bottom - 1:
+        bottom -= 5
+    top = max(bottom + 25, 5 * math.ceil((max(accuracies.values()) + 0.5) / 5))
+    axis.set_ylim(bottom - 1, top)
+    axis.set_yticks(range(bottom, top + 1, 5))
     axis.set_xticks([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
     axis.spines[["top", "right"]].set_visible(False)
     legend_handles.append(Line2D([], [], color="#474A50", linestyle=":", label="Matched"))
@@ -103,7 +108,7 @@ def draw(accuracies):
         Line2D([], [], color=CHANNEL_FREE_COLOR, linestyle="--", label="Channel-free")
     )
     axis.legend(
-        handles=legend_handles, loc="lower center", bbox_to_anchor=(0.485, 30),
+        handles=legend_handles, loc="lower center", bbox_to_anchor=(0.485, bottom),
         bbox_transform=axis.get_yaxis_transform(), borderaxespad=0, ncol=3,
         framealpha=1, facecolor="white", edgecolor="none", columnspacing=0.75,
         handlelength=1.35, handletextpad=0.4,
